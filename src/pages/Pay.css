@@ -221,23 +221,53 @@
   color: #6ee7b7;
 }
 
-/* Note */
+/* Note & Payment Purpose Callout */
 .pay-note {
   display: flex;
   align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.9rem 1.05rem;
-  border-left: 2px solid var(--color-gold);
-  background: rgba(212, 166, 74, 0.05);
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid rgba(212, 166, 74, 0.32);
+  border-left: 3px solid var(--color-gold);
+  background: rgba(212, 166, 74, 0.06);
   color: var(--color-text-muted);
-  font-size: 0.86rem;
-  line-height: 1.55;
+  font-size: 0.88rem;
+  line-height: 1.6;
 }
 
 .pay-note-icon {
   color: var(--color-gold);
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.pay-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.pay-note-title {
+  font-family: var(--font-accent);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-gold-bright);
+}
+
+.pay-note-text {
+  color: var(--color-text);
+}
+
+.pay-note-example {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.18rem 0.55rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  color: var(--color-gold-bright);
+  font-weight: 600;
+  font-size: 0.85rem;
 }
 
 /* Online Payment CTA block (matches .programs-cta) */

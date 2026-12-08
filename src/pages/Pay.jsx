@@ -51,7 +51,9 @@ const PAY_TRANSLATIONS = {
     copy: 'კოპირება',
     copied: 'დაკოპირდა',
     done: 'მზადაა',
-    note: 'დააჭირეთ ღილაკს „კოპირება“ სასურველ ანგარიშთან. გადარიცხვის დანიშნულებაში მიუთითეთ მოსწავლის სახელი და გვარი.',
+    purposeTitle: 'გადარიცხვის დანიშნულება',
+    purposeText: 'დანიშნულებაში უნდა ჩაიწეროს ბავშვის სახელი და გვარი და რომელი თვის გადასახადს იხდით, მაგ:',
+    purposeExample: 'ანა ბერიძე/მარტი',
     onlineEyebrow: 'ონლაინ გადახდა',
     onlineTitle: 'გადახდა Apple Pay-ით ან Google Pay-ით',
     onlineDesc: 'ან გადაიხადეთ ონლაინ Apple Pay-ით, Google Pay-ით ან საბანკო ბარათით გადახდის გვერდზე:',
@@ -76,7 +78,9 @@ const PAY_TRANSLATIONS = {
     copy: 'Copy',
     copied: 'Copied',
     done: 'Done',
-    note: 'Press "Copy" next to your preferred account. Please include the student’s full name in the payment description.',
+    purposeTitle: 'Payment Description',
+    purposeText: 'Please write the child’s name and surname and which month you are paying for in the payment description, e.g.:',
+    purposeExample: 'Ana Beridze/March',
     onlineEyebrow: 'Online Payment',
     onlineTitle: 'Pay with Apple Pay or Google Pay',
     onlineDesc: 'Or pay online using Apple Pay, Google Pay, or any bank card on our payment page:',
@@ -101,7 +105,9 @@ const PAY_TRANSLATIONS = {
     copy: 'Копировать',
     copied: 'Скопировано',
     done: 'Готово',
-    note: 'Нажмите кнопку «Копировать» рядом с нужным счетом. В назначении платежа укажите имя и фамилию ученика.',
+    purposeTitle: 'Назначение платежа',
+    purposeText: 'В назначении платежа укажите имя и фамилию ребенка и за какой месяц оплата, например:',
+    purposeExample: 'Анна Беридзе/Март',
     onlineEyebrow: 'Онлайн-оплата',
     onlineTitle: 'Оплата через Apple Pay или Google Pay',
     onlineDesc: 'Или оплатите онлайн через Apple Pay, Google Pay или банковской картой на странице оплаты:',
@@ -281,8 +287,14 @@ export default function Pay() {
             </div>
 
             <div className="pay-note">
-              <Info size={17} className="pay-note-icon" />
-              <span>{copyText.note}</span>
+              <Info size={18} className="pay-note-icon" />
+              <div className="pay-note-body">
+                <div className="pay-note-title">{copyText.purposeTitle}</div>
+                <div className="pay-note-text">
+                  {copyText.purposeText}
+                  <span className="pay-note-example">{copyText.purposeExample}</span>
+                </div>
+              </div>
             </div>
 
             {/* Online Payment (Apple Pay / Google Pay) */}
