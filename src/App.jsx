@@ -66,6 +66,7 @@ const AppRoutes = () => (
     <Route path="coach-plan" element={<CoachPlan />} />
     <Route path="faq" element={<FaqPage />} />
     <Route path="payment" element={<Payment />} />
+    <Route path="pay" element={<Pay />} />
     <Route path="success" element={<Success />} />
     <Route path="decline" element={<Decline />} />
     <Route path="contact" element={<Contact />} />
@@ -83,7 +84,7 @@ const AppRoutes = () => (
 
 export default function App() {
   const { pathname } = useLocation()
-  const isStandalone = pathname.startsWith('/admin') || pathname.startsWith('/portal') || pathname.startsWith('/tasks') || pathname.includes('/bio') || pathname.includes('/link') || pathname.includes('/game') || pathname.includes('/dancing-bricks') || pathname.startsWith('/exam') || pathname.startsWith('/udownload') || pathname === '/pay' || pathname === '/ru/pay' || pathname === '/en/pay'
+  const isStandalone = pathname.startsWith('/admin') || pathname.startsWith('/portal') || pathname.startsWith('/tasks') || pathname.includes('/bio') || pathname.includes('/link') || pathname.includes('/game') || pathname.includes('/dancing-bricks') || pathname.startsWith('/exam') || pathname.startsWith('/udownload')
 
   return (
     <>
@@ -106,9 +107,6 @@ export default function App() {
             <Route path="/game" element={<Game />} />
             <Route path="/dancing-bricks" element={<Game />} />
             <Route path="/udownload" element={<UDownload />} />
-            <Route path="/pay" element={<Pay />} />
-            <Route path="/ru/pay" element={<Pay />} />
-            <Route path="/en/pay" element={<Pay />} />
           </Routes>
         </ErrorBoundary>
       ) : (
