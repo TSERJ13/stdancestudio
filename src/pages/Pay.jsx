@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Copy, CreditCard, Info, User } from 'lucide-react'
+import { useLanguage } from '../context/LanguageContext'
 import './InnerPage.css'
 import './Pay.css'
 
@@ -10,7 +11,6 @@ const BANK_ACCOUNTS = [
   {
     id: 'bog',
     name: 'Bank of Georgia',
-    sub: 'Банк Грузии (BOG)',
     iban: 'GE05BG0000000161229658',
     logo: '/images/banks/bog.png',
     logoClass: 'pay-bank-logo-box--bog'
@@ -18,7 +18,6 @@ const BANK_ACCOUNTS = [
   {
     id: 'tbc',
     name: 'TBC Bank',
-    sub: 'ТБС Банк',
     iban: 'GE90TB7010845061600019',
     logo: '/images/banks/tbc.png',
     logoClass: 'pay-bank-logo-box--tbc'
@@ -26,12 +25,89 @@ const BANK_ACCOUNTS = [
   {
     id: 'credo',
     name: 'Credo Bank',
-    sub: 'Кредо Банк',
     iban: 'GE21CD0360000049832478',
     logo: '/images/banks/credo.jpg',
     logoClass: 'pay-bank-logo-box--credo'
   }
 ]
+
+const PAY_TRANSLATIONS = {
+  ka: {
+    pageTitle: 'ST Dance Studio — გადახდა',
+    eyebrow: 'სწავლის საფასურის გადახდა',
+    title: 'საბანკო გადარიცხვა',
+    titleItalic: 'და ონლაინ გადახდა',
+    lead: 'შეგიძლიათ პირდაპირ გადარიცხოთ ქვემოთ მოცემულ ანგარიშებზე ან გადაიხადოთ ონლაინ Apple Pay-ითა და Google Pay-ით.',
+    recipientKicker: 'მიმღები',
+    recipientTitle: 'სახელი და გვარი',
+    recipientTag: 'მიმღები',
+    banksTitle: 'საბანკო ანგარიშები',
+    banksDesc: 'შეგიძლიათ პირდაპირ გადარიცხოთ ერთ-ერთ ამ ანგარიშზე:',
+    bankSubs: {
+      bog: 'საქართველოს ბანკი',
+      tbc: 'თიბისი ბანკი',
+      credo: 'კრედო ბანკი'
+    },
+    copy: 'კოპირება',
+    copied: 'დაკოპირდა',
+    done: 'მზადაა',
+    note: 'დააჭირეთ ღილაკს „კოპირება“ სასურველ ანგარიშთან. გადარიცხვის დანიშნულებაში მიუთითეთ მოსწავლის სახელი და გვარი.',
+    onlineEyebrow: 'ონლაინ გადახდა',
+    onlineTitle: 'გადახდა Apple Pay-ით ან Google Pay-ით',
+    onlineDesc: 'ან გადაიხადეთ ონლაინ Apple Pay-ით, Google Pay-ით ან საბანკო ბარათით გადახდის გვერდზე:',
+    onlineCta: 'ონლაინ გადახდაზე გადასვლა →'
+  },
+  en: {
+    pageTitle: 'ST Dance Studio — Pay',
+    eyebrow: 'Tuition Payment',
+    title: 'Bank Transfer',
+    titleItalic: '& Online Payment',
+    lead: 'You can transfer directly to one of the bank accounts below or pay online via Apple Pay and Google Pay.',
+    recipientKicker: 'Recipient',
+    recipientTitle: 'Full Name',
+    recipientTag: 'NAME',
+    banksTitle: 'Bank Accounts',
+    banksDesc: 'You can transfer directly to any of the following accounts:',
+    bankSubs: {
+      bog: 'Bank of Georgia (BOG)',
+      tbc: 'TBC Bank',
+      credo: 'Credo Bank'
+    },
+    copy: 'Copy',
+    copied: 'Copied',
+    done: 'Done',
+    note: 'Press "Copy" next to your preferred account. Please include the student’s full name in the payment description.',
+    onlineEyebrow: 'Online Payment',
+    onlineTitle: 'Pay with Apple Pay or Google Pay',
+    onlineDesc: 'Or pay online using Apple Pay, Google Pay, or any bank card on our payment page:',
+    onlineCta: 'Proceed to Online Payment →'
+  },
+  ru: {
+    pageTitle: 'ST Dance Studio — Оплата',
+    eyebrow: 'Оплата обучения',
+    title: 'Банковский перевод',
+    titleItalic: 'и онлайн-оплата',
+    lead: 'Вы можете перевести оплату напрямую на один из указанных ниже счетов или оплатить онлайн через Apple Pay и Google Pay.',
+    recipientKicker: 'Получатель платежа',
+    recipientTitle: 'Имя и фамилия',
+    recipientTag: 'ФИО',
+    banksTitle: 'Банковские счета',
+    banksDesc: 'Вы можете перевести напрямую на один из следующих счетов:',
+    bankSubs: {
+      bog: 'Банк Грузии (BOG)',
+      tbc: 'ТБС Банк',
+      credo: 'Кредо Банк'
+    },
+    copy: 'Копировать',
+    copied: 'Скопировано',
+    done: 'Готово',
+    note: 'Нажмите кнопку «Копировать» рядом с нужным счетом. В назначении платежа укажите имя и фамилию ученика.',
+    onlineEyebrow: 'Онлайн-оплата',
+    onlineTitle: 'Оплата через Apple Pay или Google Pay',
+    onlineDesc: 'Или оплатите онлайн через Apple Pay, Google Pay или банковской картой на странице оплаты:',
+    onlineCta: 'Перейти к онлайн-оплате →'
+  }
+}
 
 async function copyTextReliably(text) {
   if (navigator.clipboard && window.isSecureContext) {
@@ -64,6 +140,10 @@ async function copyTextReliably(text) {
 }
 
 export default function Pay() {
+  const { lang } = useLanguage()
+  const copyText = PAY_TRANSLATIONS[lang] || PAY_TRANSLATIONS.ka
+  const basePath = lang === 'ka' ? '' : `/${lang}`
+
   const [copiedKey, setCopiedKey] = useState(null)
   const [showToast, setShowToast] = useState(false)
   const copyTimerRef = useRef(null)
@@ -71,9 +151,14 @@ export default function Pay() {
 
   useEffect(() => {
     const prevTitle = document.title
-    document.title = 'ST Dance Studio — Оплата'
+    document.title = copyText.pageTitle
     return () => {
       document.title = prevTitle
+    }
+  }, [copyText.pageTitle])
+
+  useEffect(() => {
+    return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     }
@@ -108,14 +193,12 @@ export default function Pay() {
     <>
       <section className="page-hero page-hero--payment">
         <div className="container">
-          <span className="eyebrow">Оплата обучения</span>
+          <span className="eyebrow">{copyText.eyebrow}</span>
           <h1 className="display page-hero__title">
-            Банковский перевод <br />
-            <span className="display-italic">и онлайн-оплата</span>
+            {copyText.title} <br />
+            <span className="display-italic">{copyText.titleItalic}</span>
           </h1>
-          <p className="page-hero__lead">
-            Вы можете перевести оплату напрямую на один из указанных ниже счетов или оплатить онлайн через Apple Pay и Google Pay.
-          </p>
+          <p className="page-hero__lead">{copyText.lead}</p>
         </div>
       </section>
 
@@ -130,8 +213,8 @@ export default function Pay() {
                     <User size={20} />
                   </div>
                   <div className="pay-card-titles">
-                    <div className="pay-card-kicker">Получатель платежа</div>
-                    <div className="pay-card-name">Имя и фамилия</div>
+                    <div className="pay-card-kicker">{copyText.recipientKicker}</div>
+                    <div className="pay-card-name">{copyText.recipientTitle}</div>
                   </div>
                 </div>
 
@@ -141,22 +224,22 @@ export default function Pay() {
                   onClick={() => handleCopy('recipient', RECIPIENT_NAME)}
                 >
                   {copiedKey === 'recipient' ? <Check size={15} /> : <Copy size={15} />}
-                  <span>{copiedKey === 'recipient' ? 'Скопировано' : 'Копировать'}</span>
+                  <span>{copiedKey === 'recipient' ? copyText.copied : copyText.copy}</span>
                 </button>
               </div>
 
               <div className="pay-value-box">
                 <span className="pay-value-text pay-value-text--name">{RECIPIENT_NAME}</span>
-                <span className="pay-value-tag">{copiedKey === 'recipient' ? 'Готово' : 'ФИО'}</span>
+                <span className="pay-value-tag">
+                  {copiedKey === 'recipient' ? copyText.done : copyText.recipientTag}
+                </span>
               </div>
             </div>
 
             {/* Bank Accounts */}
             <div className="pay-section-head">
-              <h2 className="display pay-section-title">Банковские счета</h2>
-              <p className="pay-section-desc">
-                Вы можете перевести напрямую на один из следующих счетов:
-              </p>
+              <h2 className="display pay-section-title">{copyText.banksTitle}</h2>
+              <p className="pay-section-desc">{copyText.banksDesc}</p>
             </div>
 
             <div className="pay-bank-list">
@@ -174,7 +257,7 @@ export default function Pay() {
                         </div>
                         <div className="pay-card-titles">
                           <div className="pay-card-name">{bank.name}</div>
-                          <div className="pay-card-sub">{bank.sub}</div>
+                          <div className="pay-card-sub">{copyText.bankSubs[bank.id]}</div>
                         </div>
                       </div>
 
@@ -184,13 +267,13 @@ export default function Pay() {
                         onClick={() => handleCopy(bank.id, bank.iban)}
                       >
                         {isCopied ? <Check size={15} /> : <Copy size={15} />}
-                        <span>{isCopied ? 'Скопировано' : 'Копировать'}</span>
+                        <span>{isCopied ? copyText.copied : copyText.copy}</span>
                       </button>
                     </div>
 
                     <div className="pay-value-box">
                       <span className="pay-value-text">{bank.iban}</span>
-                      <span className="pay-value-tag">{isCopied ? 'Готово' : 'IBAN'}</span>
+                      <span className="pay-value-tag">{isCopied ? copyText.done : 'IBAN'}</span>
                     </div>
                   </div>
                 )
@@ -199,20 +282,14 @@ export default function Pay() {
 
             <div className="pay-note">
               <Info size={17} className="pay-note-icon" />
-              <span>
-                Нажмите кнопку «Копировать» рядом с нужным счетом. В назначении платежа укажите имя и фамилию ученика.
-              </span>
+              <span>{copyText.note}</span>
             </div>
 
             {/* Online Payment (Apple Pay / Google Pay) */}
             <div className="pay-online-box">
-              <span className="eyebrow">Онлайн-оплата</span>
-              <h2 className="display pay-online-title">
-                Оплата через Apple Pay или Google Pay
-              </h2>
-              <p className="pay-online-desc">
-                Или оплатите онлайн через Apple Pay, Google Pay или банковской картой на странице оплаты:
-              </p>
+              <span className="eyebrow">{copyText.onlineEyebrow}</span>
+              <h2 className="display pay-online-title">{copyText.onlineTitle}</h2>
+              <p className="pay-online-desc">{copyText.onlineDesc}</p>
 
               <div className="pay-wallet-badges">
                 <span className="pay-wallet-badge">
@@ -238,8 +315,8 @@ export default function Pay() {
                 </span>
               </div>
 
-              <Link to="/ru/payment" className="btn btn-primary pay-online-btn">
-                Перейти к онлайн-оплате →
+              <Link to={`${basePath}/payment`} className="btn btn-primary pay-online-btn">
+                {copyText.onlineCta}
               </Link>
             </div>
           </div>
@@ -249,7 +326,7 @@ export default function Pay() {
       {showToast && (
         <div className="pay-toast" role="status" aria-live="polite">
           <Check size={16} />
-          <span>Скопировано</span>
+          <span>{copyText.copied}</span>
         </div>
       )}
     </>
