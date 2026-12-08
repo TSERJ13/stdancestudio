@@ -242,6 +242,17 @@ export default function Pay() {
               </div>
             </div>
 
+            <div className="pay-note">
+              <Info size={18} className="pay-note-icon" />
+              <div className="pay-note-body">
+                <div className="pay-note-title">{copyText.purposeTitle}</div>
+                <div className="pay-note-text">
+                  {copyText.purposeText}
+                  <span className="pay-note-example">{copyText.purposeExample}</span>
+                </div>
+              </div>
+            </div>
+
             {/* Bank Accounts */}
             <div className="pay-section-head">
               <h2 className="display pay-section-title">{copyText.banksTitle}</h2>
@@ -284,17 +295,6 @@ export default function Pay() {
                   </div>
                 )
               })}
-            </div>
-
-            <div className="pay-note">
-              <Info size={18} className="pay-note-icon" />
-              <div className="pay-note-body">
-                <div className="pay-note-title">{copyText.purposeTitle}</div>
-                <div className="pay-note-text">
-                  {copyText.purposeText}
-                  <span className="pay-note-example">{copyText.purposeExample}</span>
-                </div>
-              </div>
             </div>
 
             {/* Online Payment (Apple Pay / Google Pay) */}
