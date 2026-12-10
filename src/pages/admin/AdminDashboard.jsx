@@ -12,6 +12,7 @@ import {
   getNotes, saveNotesList,
 } from '../../data/db'
 import TasksNotesAdmin from './TasksNotesAdmin'
+import SeminarAdmin from './SeminarAdmin'
 import './admin.css'
 
 const formatDate = (dateStr) => {
@@ -592,6 +593,7 @@ export default function AdminDashboard() {
                 />
               )}
               {tab===2 && <TournamentsTab tournaments={tournaments} students={students} onEdit={id => setEditingItem({ tab: 'tournament', id })} onManageResults={id => setEditingItem({ tab: 'results', id })} onDelete={handleDeleteTournament} />}
+              {tab===3 && <SeminarAdmin />}
               {tab===3 && (
                 <RegistrationsTab 
                   registrations={registrations} 

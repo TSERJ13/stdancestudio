@@ -2146,3 +2146,53 @@ export async function sendTaskEmailNotification({ toEmail, recipientName, task, 
 }
 
 
+
+/* ── Seminar registration (temporary, admin can open/close) ── */
+export const SEMINAR_FORM_SLUG = 'seminar-standard-dec13';
+
+export async function fetchSeminarRegistrationOpen() {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/studio_settings?studio_slug=eq.${STUDIO_SLUG}&select=staff_data`, {
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${ANON_KEY}` },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw new Error('Failed to load studio settings');
+    const list = await res.json();
+    const cfg = list?.[0]?.staff_data?.seminar_registration;
+    // Not configured yet → open by default
+    return cfg ? cfg.open !== false : true;
+  } catch (err) {
+    console.error('❌ fetchSeminarRegistrationOpen error:', err);
+    return true;
+  }
+}
+
+export async function setSeminarRegistrationOpen(open) {
+  try {
+    const settingsUrl = `${SUPABASE_URL}/rest/v1/studio_settings?studio_slug=eq.${STUDIO_SLUG}`;
+    const getRes = await fetch(settingsUrl, {
+      headers: { 'apikey': ANON_KEY, 'Authorization': `Bearer ${ANON_KEY}` },
+      cache: 'no-store'
+    });
+    if (!getRes.ok) throw new Error('Failed to load studio settings');
+    const list = await getRes.json();
+    if (!list || list.length === 0) throw new Error('Studio settings not found');
+    const staffData = list[0].staff_data || {};
+    const patchRes = await fetch(settingsUrl, {
+      method: 'PATCH',
+      headers: {
+        'apikey': ANON_KEY,
+        'Authorization': `Bearer ${ANON_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        staff_data: { ...staffData, seminar_registration: { open: !!open, updated_at: new Date().toISOString() } }
+      })
+    });
+    if (!patchRes.ok) throw new Error('Failed to save seminar setting');
+    return true;
+  } catch (err) {
+    console.error('❌ setSeminarRegistrationOpen error:', err);
+    return false;
+  }
+}

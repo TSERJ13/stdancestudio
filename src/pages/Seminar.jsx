@@ -1,10 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import { fetchSeminarRegistrationOpen, submitFormAnswer, SEMINAR_FORM_SLUG } from '../data/classcore'
 import './InnerPage.css'
 
 // Temporary registration for the 13 December Standard seminars.
-// Closes automatically at 14 December 00:00 (Tbilisi, UTC+4).
-const CLOSES_AT = new Date('2026-12-14T00:00:00+04:00')
+// Opened / closed by the admin from the dashboard (Registrations tab).
 const ADMIN_EMAIL = 'stdancegroupdue@gmail.com'
 
 const T = {
@@ -91,7 +91,11 @@ export default function Seminar() {
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
 
-  const isClosed = Date.now() >= CLOSES_AT.getTime()
+  const [isOpen, setIsOpen] = useState(null) // null = loading
+
+  useEffect(() => {
+    fetchSeminarRegistrationOpen().then(setIsOpen)
+  }, [])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -102,10 +106,20 @@ export default function Seminar() {
       setError(s.required)
       return
     }
-    if (Date.now() >= CLOSES_AT.getTime()) return
-
     setLoading(true)
     try {
+      // Re-check in case the admin closed it while the page was open
+      const stillOpen = await fetchSeminarRegistrationOpen()
+      if (!stillOpen) {
+        setIsOpen(false)
+        return
+      }
+      const registeredAt = new Date().toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })
+      // Backup copy in the database (best effort)
+      submitFormAnswer({
+        form_slug: SEMINAR_FORM_SLUG,
+        answers: { 'სახელი': fn, 'გვარი': ln, 'ენა': lang, 'დრო': registeredAt },
+      })
       const res = await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -116,7 +130,7 @@ export default function Seminar() {
           'გვარი': ln,
           'სემინარი': 'სტანდარტი — 13 დეკემბერი (09:30–13:00, 18:00–21:00)',
           'ენა': lang,
-          'რეგისტრაციის დრო': new Date().toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' }),
+          'რეგისტრაციის დრო': registeredAt,
         }),
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -159,7 +173,9 @@ export default function Seminar() {
           </div>
         </div>
 
-        {isClosed ? (
+        {isOpen === null ? (
+          <p style={{ color: '#a8a39a', textAlign: 'center', fontSize: '14px', margin: '10px 0' }}>…</p>
+        ) : !isOpen ? (
           <p style={{ color: '#ff6b7b', textAlign: 'center', fontSize: '15px', margin: '10px 0' }}>{s.closed}</p>
         ) : success ? (
           <div style={{ textAlign: 'center' }}>
