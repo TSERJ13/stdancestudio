@@ -35,7 +35,7 @@ export default function SeminarAdmin() {
     <div style={{ border: '1px solid rgba(212,166,74,0.35)', borderRadius: '10px', padding: '16px 18px', marginBottom: '22px', background: 'rgba(212,166,74,0.05)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ color: 'var(--gold, #d4a64a)', fontWeight: 600, fontSize: '15px' }}>🩰 სემინარი — სტანდარტი, 13 დეკემბერი</div>
+          <div style={{ color: 'var(--gold, #d4a64a)', fontWeight: 600, fontSize: '15px' }}>სემინარი — სტანდარტი, 13 დეკემბერი</div>
           <div style={{ fontSize: '13px', marginTop: '4px', color: '#a8a39a' }}>
             სტატუსი:{' '}
             {open === null ? '…' : open

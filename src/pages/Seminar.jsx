@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { fetchSeminarRegistrationOpen, submitFormAnswer, SEMINAR_FORM_SLUG } from '../data/classcore'
+import { CalendarDays, Clock, CheckCircle2 } from 'lucide-react'
 import './InnerPage.css'
+import './Seminar.css'
 
 // Temporary registration for the 13 December Standard seminars.
 // Opened / closed by the admin from the dashboard (Registrations tab).
@@ -10,13 +12,13 @@ const ADMIN_EMAIL = 'stdancegroupdue@gmail.com'
 const T = {
   ka: {
     badge: 'სემინარი',
-    title: 'სტანდარდის სემინარები',
+    title: 'სტანდარტის სემინარები',
     date: '13 დეკემბერი',
     scheduleTitle: 'განრიგი',
-    morning: '09:30 – 13:00',
-    evening: '18:00 – 21:00',
-    firstName: 'სახელი *',
-    lastName: 'გვარი *',
+    morningLabel: 'დილის სესია',
+    eveningLabel: 'საღამოს სესია',
+    firstName: 'სახელი',
+    lastName: 'გვარი',
     firstNamePh: 'მაგ: ნინო',
     lastNamePh: 'მაგ: ბერიძე',
     submit: 'რეგისტრაცია',
@@ -32,10 +34,10 @@ const T = {
     title: 'Standard Seminars',
     date: '13 December',
     scheduleTitle: 'Schedule',
-    morning: '09:30 – 13:00',
-    evening: '18:00 – 21:00',
-    firstName: 'First name *',
-    lastName: 'Last name *',
+    morningLabel: 'Morning session',
+    eveningLabel: 'Evening session',
+    firstName: 'First name',
+    lastName: 'Last name',
     firstNamePh: 'e.g. Nino',
     lastNamePh: 'e.g. Beridze',
     submit: 'Register',
@@ -51,10 +53,10 @@ const T = {
     title: 'Семинары по Стандарту',
     date: '13 декабря',
     scheduleTitle: 'Расписание',
-    morning: '09:30 – 13:00',
-    evening: '18:00 – 21:00',
-    firstName: 'Имя *',
-    lastName: 'Фамилия *',
+    morningLabel: 'Утренняя сессия',
+    eveningLabel: 'Вечерняя сессия',
+    firstName: 'Имя',
+    lastName: 'Фамилия',
     firstNamePh: 'напр.: Нино',
     lastNamePh: 'напр.: Беридзе',
     submit: 'Зарегистрироваться',
@@ -66,20 +68,6 @@ const T = {
     closed: 'Регистрация на семинар завершена.',
   },
 }
-
-const inputStyle = {
-  width: '100%',
-  boxSizing: 'border-box',
-  padding: '12px 15px',
-  background: 'rgba(255,255,255,0.02)',
-  border: '1px solid rgba(212, 166, 74, 0.25)',
-  borderRadius: '8px',
-  color: '#fff',
-  fontSize: '14px',
-  outline: 'none',
-}
-
-const labelStyle = { display: 'block', color: '#a8a39a', fontSize: '13px', marginBottom: '7px', fontWeight: '500' }
 
 export default function Seminar() {
   const { lang } = useLanguage()
@@ -124,7 +112,7 @@ export default function Seminar() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          _subject: `🩰 სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
+          _subject: `სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
           _template: 'table',
           'სახელი': fn,
           'გვარი': ln,
@@ -146,60 +134,54 @@ export default function Seminar() {
   }
 
   return (
-    <div className="inner-page" style={{ padding: '120px 16px 80px', minHeight: '80vh' }}>
-      <div style={{
-        maxWidth: '460px',
-        margin: '0 auto',
-        background: 'rgba(15,15,15,0.85)',
-        border: '1px solid rgba(212,166,74,0.25)',
-        borderRadius: '14px',
-        padding: 'clamp(22px, 5vw, 34px)',
-      }}>
-        <div style={{ textAlign: 'center', marginBottom: '22px' }}>
-          <span style={{ display: 'inline-block', color: 'var(--color-gold, #d4a64a)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '2.5px', border: '1px solid rgba(212,166,74,0.35)', borderRadius: '20px', padding: '3px 12px', marginBottom: '12px' }}>
-            {s.badge}
-          </span>
-          <h1 style={{ color: '#fff', fontSize: 'clamp(22px, 5vw, 30px)', margin: '0 0 6px', fontWeight: '500', textTransform: 'uppercase', letterSpacing: '1px', lineHeight: 1.2 }}>
-            {s.title}
-          </h1>
-          <p style={{ color: 'var(--color-gold, #d4a64a)', fontSize: '15px', margin: 0, fontWeight: '600' }}>{s.date}</p>
-        </div>
+    <div className="inner-page seminar-page">
+      <div className="seminar-card">
+        <header className="seminar-head">
+          <span className="seminar-badge">{s.badge}</span>
+          <h1 className="seminar-title">{s.title}</h1>
+          <div className="seminar-date">
+            <CalendarDays size={16} strokeWidth={1.6} />
+            <span>{s.date}</span>
+          </div>
+        </header>
 
-        <div style={{ background: 'rgba(212,166,74,0.07)', border: '1px solid rgba(212,166,74,0.2)', borderRadius: '10px', padding: '14px 16px', marginBottom: '24px' }}>
-          <div style={{ color: '#a8a39a', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '8px' }}>{s.scheduleTitle}</div>
-          <div style={{ color: '#fff', fontSize: '15px', lineHeight: 1.8 }}>
-            <div>🕘 {s.morning}</div>
-            <div>🕕 {s.evening}</div>
+        <div className="seminar-sessions">
+          <div className="seminar-session">
+            <span className="seminar-session__label">{s.morningLabel}</span>
+            <span className="seminar-session__time"><Clock size={15} strokeWidth={1.6} />09:30 – 13:00</span>
+          </div>
+          <div className="seminar-session">
+            <span className="seminar-session__label">{s.eveningLabel}</span>
+            <span className="seminar-session__time"><Clock size={15} strokeWidth={1.6} />18:00 – 21:00</span>
           </div>
         </div>
 
+        <div className="seminar-divider" />
+
         {isOpen === null ? (
-          <p style={{ color: '#a8a39a', textAlign: 'center', fontSize: '14px', margin: '10px 0' }}>…</p>
+          <div className="seminar-loading" />
         ) : !isOpen ? (
-          <p style={{ color: '#ff6b7b', textAlign: 'center', fontSize: '15px', margin: '10px 0' }}>{s.closed}</p>
+          <p className="seminar-closed">{s.closed}</p>
         ) : success ? (
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ color: '#7ddc95', fontSize: '15px', marginBottom: '18px' }}>✓ {s.success}</p>
-            <button type="button" className="btn btn-primary" onClick={() => setSuccess(false)} style={{ padding: '12px 22px', borderRadius: '8px', cursor: 'pointer' }}>
+          <div className="seminar-success">
+            <CheckCircle2 size={44} strokeWidth={1.3} />
+            <p>{s.success}</p>
+            <button type="button" className="seminar-link" onClick={() => setSuccess(false)}>
               {s.another}
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-            {error && (
-              <div style={{ background: 'rgba(220,53,69,0.1)', border: '1px solid rgba(220,53,69,0.35)', color: '#ff6b7b', padding: '11px', borderRadius: '6px', fontSize: '13px', textAlign: 'center' }}>
-                {error}
-              </div>
-            )}
-            <div>
-              <label style={labelStyle} htmlFor="seminar-first">{s.firstName}</label>
-              <input id="seminar-first" type="text" autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder={s.firstNamePh} style={inputStyle} required />
+          <form onSubmit={handleSubmit} className="seminar-form" noValidate>
+            {error && <div className="seminar-error">{error}</div>}
+            <div className="seminar-field">
+              <label htmlFor="seminar-first">{s.firstName}</label>
+              <input id="seminar-first" type="text" autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder={s.firstNamePh} />
             </div>
-            <div>
-              <label style={labelStyle} htmlFor="seminar-last">{s.lastName}</label>
-              <input id="seminar-last" type="text" autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} placeholder={s.lastNamePh} style={inputStyle} required />
+            <div className="seminar-field">
+              <label htmlFor="seminar-last">{s.lastName}</label>
+              <input id="seminar-last" type="text" autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} placeholder={s.lastNamePh} />
             </div>
-            <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: '100%', marginTop: '8px', padding: '14px 0', fontSize: '13.5px', fontWeight: '600', letterSpacing: '2px', textTransform: 'uppercase', textAlign: 'center', cursor: 'pointer', borderRadius: '8px' }}>
+            <button type="submit" disabled={loading} className="seminar-submit">
               {loading ? s.submitting : s.submit}
             </button>
           </form>
