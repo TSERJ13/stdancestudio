@@ -31,6 +31,7 @@ import Promo from './pages/Promo'
 import Game from './pages/Game'
 import UDownload from './pages/UDownload'
 import Pay from './pages/Pay'
+import Seminar from './pages/Seminar'
 
 import { trackPageView } from './utils/analytics'
 
@@ -71,6 +72,7 @@ const AppRoutes = () => (
     <Route path="decline" element={<Decline />} />
     <Route path="contact" element={<Contact />} />
     <Route path="register" element={<Register />} />
+    <Route path="seminar" element={<Seminar />} />
     <Route path="promo" element={<Promo />} />
     <Route path="privacy" element={<Privacy />} />
     <Route path="terms" element={<Terms />} />
