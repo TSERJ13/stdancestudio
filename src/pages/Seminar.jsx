@@ -17,6 +17,7 @@ const T = {
     scheduleTitle: 'განრიგი',
     morningLabel: 'დილის სესია',
     eveningLabel: 'საღამოს სესია',
+    bothNote: 'ორივე სესია ყველა მონაწილისთვისაა — ერთი რეგისტრაციით ორივეს ესწრებით.',
     firstName: 'სახელი',
     lastName: 'გვარი',
     firstNamePh: 'მაგ: ნინო',
@@ -36,6 +37,7 @@ const T = {
     scheduleTitle: 'Schedule',
     morningLabel: 'Morning session',
     eveningLabel: 'Evening session',
+    bothNote: 'Both sessions are for all participants — one registration covers both.',
     firstName: 'First name',
     lastName: 'Last name',
     firstNamePh: 'e.g. Nino',
@@ -55,6 +57,7 @@ const T = {
     scheduleTitle: 'Расписание',
     morningLabel: 'Утренняя сессия',
     eveningLabel: 'Вечерняя сессия',
+    bothNote: 'Обе сессии для всех участников — одна регистрация на обе.',
     firstName: 'Имя',
     lastName: 'Фамилия',
     firstNamePh: 'напр.: Нино',
@@ -182,6 +185,8 @@ export default function Seminar() {
             <span className="seminar-session__time"><Clock size={15} strokeWidth={1.6} />18:00 – 21:00</span>
           </div>
         </div>
+
+        <p className="seminar-note">{s.bothNote}</p>
 
         <div className="seminar-divider" />
 
