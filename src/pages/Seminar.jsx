@@ -103,25 +103,38 @@ export default function Seminar() {
         return
       }
       const registeredAt = new Date().toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })
-      // Backup copy in the database (best effort)
-      submitFormAnswer({
-        form_slug: SEMINAR_FORM_SLUG,
-        answers: { 'სახელი': fn, 'გვარი': ln, 'ენა': lang, 'დრო': registeredAt },
-      })
-      const res = await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: `სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
-          _template: 'table',
-          'სახელი': fn,
-          'გვარი': ln,
-          'სემინარი': 'სტანდარტი — 13 დეკემბერი (09:30–13:00, 18:00–21:00)',
-          'ენა': lang,
-          'რეგისტრაციის დრო': registeredAt,
-        }),
-      })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const answers = { 'სახელი': fn, 'გვარი': ln, 'ენა': lang, 'დრო': registeredAt }
+      // Save to the database and email the studio at the same time.
+      // The registration counts as received if at least one of them succeeds.
+      const sendEmail = async () => {
+        try {
+          const res = await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              _subject: `სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
+              _template: 'table',
+              _captcha: 'false',
+              'სახელი': fn,
+              'გვარი': ln,
+              'სემინარი': 'სტანდარტი — 13 დეკემბერი (09:30–13:00, 18:00–21:00)',
+              'ენა': lang,
+              'რეგისტრაციის დრო': registeredAt,
+            }),
+          })
+          if (!res.ok) return false
+          const data = await res.json().catch(() => ({}))
+          return data.success !== false && data.success !== 'false'
+        } catch (err) {
+          console.error('Seminar email error:', err)
+          return false
+        }
+      }
+      const [dbOk, emailOk] = await Promise.all([
+        submitFormAnswer({ form_slug: SEMINAR_FORM_SLUG, answers }),
+        sendEmail(),
+      ])
+      if (!dbOk && !emailOk) throw new Error('Both database and email failed')
       setSuccess(true)
       setFirstName('')
       setLastName('')
