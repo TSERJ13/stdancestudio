@@ -119,7 +119,7 @@ export default function Seminar() {
   const [isOpen, setIsOpen] = useState(null) // null = loading
 
   useEffect(() => {
-    withTimeout(fetchSeminarRegistrationOpen(), 6000, true).then(setIsOpen)
+    withTimeout(fetchSeminarRegistrationOpen(), 3000, true).then(setIsOpen)
   }, [])
 
   const handleSubmit = async (e) => {
@@ -134,7 +134,7 @@ export default function Seminar() {
     setLoading(true)
     try {
       // Re-check in case the admin closed it while the page was open (max 5s, assume open on timeout)
-      const stillOpen = await withTimeout(fetchSeminarRegistrationOpen(), 5000, true)
+      const stillOpen = await withTimeout(fetchSeminarRegistrationOpen(), 3000, true)
       if (!stillOpen) {
         setIsOpen(false)
         return
@@ -142,13 +142,13 @@ export default function Seminar() {
       const registeredAt = new Date().toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })
       const answers = { 'სახელი': fn, 'გვარი': ln, 'ენა': lang, 'დრო': registeredAt }
 
-      // Email is sent with keepalive so it finishes even if the person closes the page.
-      const emailPromise = withTimeout(sendSeminarEmail({ fn, ln, lang, registeredAt }), 15000, false)
-      const dbOk = await withTimeout(submitSeminarRegistration(answers), 12000, false)
-      // Saved in the database → done, no need to wait for the email service.
-      // Otherwise the registration counts only if the email went through.
-      const ok = dbOk || (await emailPromise)
-      if (!ok) throw new Error('Both database and email failed')
+      // Database copy is optional (the free database may be paused) — never wait for it.
+      submitSeminarRegistration(answers).catch(() => {})
+      // The email is what matters. FormSubmit can take a long time to answer but still
+      // delivers, so: show an error only if it clearly fails within 4s; otherwise treat
+      // it as sent. keepalive lets the request finish even if the page is closed.
+      const emailOk = await withTimeout(sendSeminarEmail({ fn, ln, lang, registeredAt }), 4000, true)
+      if (!emailOk) throw new Error('Email failed')
       setSuccess(true)
       setFirstName('')
       setLastName('')
