@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
-import { fetchSeminarRegistrationOpen, submitFormAnswer, SEMINAR_FORM_SLUG } from '../data/classcore'
+import { fetchSeminarRegistrationOpen, submitSeminarRegistration } from '../data/classcore'
 import { CalendarDays, Clock, CheckCircle2 } from 'lucide-react'
 import './InnerPage.css'
 import './Seminar.css'
@@ -69,6 +69,43 @@ const T = {
   },
 }
 
+// Resolve with `fallback` if the promise takes longer than `ms`.
+function withTimeout(promise, ms, fallback) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(fallback), ms)
+    promise.then(
+      v => { clearTimeout(timer); resolve(v) },
+      () => { clearTimeout(timer); resolve(fallback) }
+    )
+  })
+}
+
+async function sendSeminarEmail({ fn, ln, lang, registeredAt }) {
+  try {
+    const res = await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        _subject: `სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
+        _template: 'table',
+        _captcha: 'false',
+        'სახელი': fn,
+        'გვარი': ln,
+        'სემინარი': 'სტანდარტი — 13 დეკემბერი (09:30–13:00, 18:00–21:00)',
+        'ენა': lang,
+        'რეგისტრაციის დრო': registeredAt,
+      }),
+    })
+    if (!res.ok) return false
+    const data = await res.json().catch(() => ({}))
+    return data.success !== false && data.success !== 'false'
+  } catch (err) {
+    console.error('Seminar email error:', err)
+    return false
+  }
+}
+
 export default function Seminar() {
   const { lang } = useLanguage()
   const s = T[lang] || T.ka
@@ -82,7 +119,7 @@ export default function Seminar() {
   const [isOpen, setIsOpen] = useState(null) // null = loading
 
   useEffect(() => {
-    fetchSeminarRegistrationOpen().then(setIsOpen)
+    withTimeout(fetchSeminarRegistrationOpen(), 6000, true).then(setIsOpen)
   }, [])
 
   const handleSubmit = async (e) => {
@@ -96,45 +133,22 @@ export default function Seminar() {
     }
     setLoading(true)
     try {
-      // Re-check in case the admin closed it while the page was open
-      const stillOpen = await fetchSeminarRegistrationOpen()
+      // Re-check in case the admin closed it while the page was open (max 5s, assume open on timeout)
+      const stillOpen = await withTimeout(fetchSeminarRegistrationOpen(), 5000, true)
       if (!stillOpen) {
         setIsOpen(false)
         return
       }
       const registeredAt = new Date().toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })
       const answers = { 'სახელი': fn, 'გვარი': ln, 'ენა': lang, 'დრო': registeredAt }
-      // Save to the database and email the studio at the same time.
-      // The registration counts as received if at least one of them succeeds.
-      const sendEmail = async () => {
-        try {
-          const res = await fetch(`https://formsubmit.co/ajax/${ADMIN_EMAIL}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              _subject: `სემინარის რეგისტრაცია (13 დეკ, სტანდარტი): ${fn} ${ln}`,
-              _template: 'table',
-              _captcha: 'false',
-              'სახელი': fn,
-              'გვარი': ln,
-              'სემინარი': 'სტანდარტი — 13 დეკემბერი (09:30–13:00, 18:00–21:00)',
-              'ენა': lang,
-              'რეგისტრაციის დრო': registeredAt,
-            }),
-          })
-          if (!res.ok) return false
-          const data = await res.json().catch(() => ({}))
-          return data.success !== false && data.success !== 'false'
-        } catch (err) {
-          console.error('Seminar email error:', err)
-          return false
-        }
-      }
-      const [dbOk, emailOk] = await Promise.all([
-        submitFormAnswer({ form_slug: SEMINAR_FORM_SLUG, answers }),
-        sendEmail(),
-      ])
-      if (!dbOk && !emailOk) throw new Error('Both database and email failed')
+
+      // Email is sent with keepalive so it finishes even if the person closes the page.
+      const emailPromise = withTimeout(sendSeminarEmail({ fn, ln, lang, registeredAt }), 15000, false)
+      const dbOk = await withTimeout(submitSeminarRegistration(answers), 12000, false)
+      // Saved in the database → done, no need to wait for the email service.
+      // Otherwise the registration counts only if the email went through.
+      const ok = dbOk || (await emailPromise)
+      if (!ok) throw new Error('Both database and email failed')
       setSuccess(true)
       setFirstName('')
       setLastName('')

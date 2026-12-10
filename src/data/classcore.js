@@ -2196,3 +2196,44 @@ export async function setSeminarRegistrationOpen(open) {
     return false;
   }
 }
+
+// form_submissions.form_slug must reference an existing custom_forms row,
+// so make sure the seminar has one (also lists it in the admin "Forms" tab).
+export async function ensureSeminarForm() {
+  try {
+    const headers = { 'apikey': ANON_KEY, 'Authorization': `Bearer ${ANON_KEY}` };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/custom_forms?slug=eq.${SEMINAR_FORM_SLUG}&select=id`, { headers, cache: 'no-store' });
+    if (res.ok) {
+      const rows = await res.json();
+      if (Array.isArray(rows) && rows.length > 0) return true;
+    }
+    const create = await fetch(`${SUPABASE_URL}/rest/v1/custom_forms`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'სემინარი — სტანდარტი, 13 დეკემბერი',
+        description: 'სემინარის რეგისტრაცია (stdance.ge/seminar)',
+        slug: SEMINAR_FORM_SLUG,
+        type: 'form',
+        fields: [
+          { label: 'სახელი', name: 'სახელი', type: 'text', required: true, placeholder: '', options: [] },
+          { label: 'გვარი', name: 'გვარი', type: 'text', required: true, placeholder: '', options: [] },
+          { label: 'ენა', name: 'ენა', type: 'text', required: false, placeholder: '', options: [] },
+          { label: 'დრო', name: 'დრო', type: 'text', required: false, placeholder: '', options: [] }
+        ]
+      })
+    });
+    return create.ok;
+  } catch (err) {
+    console.error('❌ ensureSeminarForm error:', err);
+    return false;
+  }
+}
+
+export async function submitSeminarRegistration(answers) {
+  const submission = { form_slug: SEMINAR_FORM_SLUG, answers };
+  if (await submitFormAnswer(submission)) return true;
+  // Most likely the custom_forms row is missing: create it and retry once.
+  if (await ensureSeminarForm()) return submitFormAnswer(submission);
+  return false;
+}

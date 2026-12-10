@@ -3,6 +3,7 @@ import {
   fetchSeminarRegistrationOpen,
   setSeminarRegistrationOpen,
   fetchFormSubmissions,
+  ensureSeminarForm,
   SEMINAR_FORM_SLUG,
 } from '../../data/classcore'
 
@@ -19,7 +20,7 @@ export default function SeminarAdmin() {
     setSubs(Array.isArray(list) ? list : [])
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { ensureSeminarForm().then(load) }, [])
 
   const toggle = async () => {
     setSaving(true)
