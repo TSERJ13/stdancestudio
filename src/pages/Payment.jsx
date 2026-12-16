@@ -1,6 +1,66 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../context/LanguageContext'
+import { fetchWithTimeout } from '../data/classcore'
 import './InnerPage.css'
+
+function extractOrderData(model) {
+  try {
+    if (!model) return null
+    if (typeof model.attr === 'function') {
+      const order = model.attr('order')
+      if (order && order.order_data) return order.order_data
+      if (order) return order
+    }
+    if (model.data?.order?.order_data) return model.data.order.order_data
+    if (model.order_data) return model.order_data
+    return model
+  } catch {
+    return model
+  }
+}
+
+function extractCustomFieldValues(orderData) {
+  try {
+    let additionalInfo = orderData?.additional_info
+    if (typeof additionalInfo === 'string') additionalInfo = JSON.parse(additionalInfo)
+    let reservationData = additionalInfo?.reservation_data
+    if (typeof reservationData === 'string' && reservationData.trim() && reservationData !== '{}') {
+      reservationData = JSON.parse(reservationData)
+    }
+    if (reservationData && typeof reservationData === 'object') return reservationData
+    return {}
+  } catch {
+    return {}
+  }
+}
+
+async function sendPaymentNotificationEmail(model) {
+  try {
+    const orderData = extractOrderData(model)
+    if (!orderData) return
+    const customFields = extractCustomFieldValues(orderData)
+    const customFieldsText = Object.values(customFields).map(v => String(v).trim()).filter(Boolean).join(', ') || '—'
+    const amount = orderData.amount ? `${(Number(orderData.amount) / 100).toFixed(2)} ${orderData.currency || ''}`.trim() : ''
+
+    await fetchWithTimeout('https://formsubmit.co/ajax/stdancegroupdue@gmail.com', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        name: 'ST Dance Studio — გადახდის შეტყობინება',
+        _subject: `💳 ახალი გადახდა${amount ? ` — ${amount}` : ''}`,
+        'სტატუსი': orderData.order_status || orderData.response_status || '',
+        'თანხა': amount,
+        'დამატებითი ველები': customFieldsText,
+        'შეკვეთის ID': orderData.order_id || '',
+        'ბარათი': orderData.masked_card || '',
+        'თარიღი და დრო': new Date().toLocaleString('ka-GE')
+      })
+    }, 12000)
+  } catch (err) {
+    console.error('Payment notification email error:', err)
+  }
+}
 
 export default function Payment() {
   const { lang, t } = useLanguage()
@@ -79,7 +139,16 @@ export default function Payment() {
       if (window.checkout && el) {
         try {
           el.innerHTML = ''
-          window.checkout(el, Options)
+          const instance = window.checkout(el, Options)
+          try {
+            if (instance && typeof instance.on === 'function') {
+              instance.on('success', (model) => {
+                sendPaymentNotificationEmail(model)
+              })
+            }
+          } catch (callbackErr) {
+            console.error('Flitt success-callback registration error:', callbackErr)
+          }
         } catch (err) {
           console.error("Flitt Checkout initialization error:", err)
           setLoadError(true)
