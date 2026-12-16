@@ -13,6 +13,34 @@ function localize(val, lang) {
   return val || ''
 }
 
+// The custom_forms table stores title/description as plain text (not
+// jsonb), so they can't hold a { ka, en, ru } object the way field labels
+// can. Known forms that need a translated title/description are listed
+// here instead, keyed by slug; anything not listed falls back to the
+// database's plain text in every language.
+const FORM_TEXT_OVERRIDES = {
+  feedback: {
+    title: {
+      ka: 'უკუკავშირი — რატომ შეწყვიტა შვილმა ცეკვაზე სიარული?',
+      en: 'Feedback — Why did your child stop attending dance?',
+      ru: 'Обратная связь — Почему ваш ребёнок перестал посещать танцы?'
+    },
+    description: {
+      ka: 'დაგვეხმარეთ გავაუმჯობესოთ სტუდია — რამდენიმე წუთი დაგვითმეთ.',
+      en: 'Help us improve — please take a moment to tell us.',
+      ru: 'Помогите нам стать лучше — уделите минутку, пожалуйста.'
+    }
+  }
+}
+
+function getFormTitle(form, slug, lang) {
+  return localize(FORM_TEXT_OVERRIDES[slug]?.title || form.title, lang)
+}
+
+function getFormDescription(form, slug, lang) {
+  return localize(FORM_TEXT_OVERRIDES[slug]?.description || form.description, lang)
+}
+
 async function sendFormSubmissionEmail(form, slug, answers, lang) {
   try {
     const emailFields = {}
@@ -30,7 +58,7 @@ async function sendFormSubmissionEmail(form, slug, answers, lang) {
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         name: 'ST Dance Studio — ფორმის პასუხი',
-        _subject: `📋 ახალი პასუხი: ${localize(form.title, lang)}`,
+        _subject: `📋 ახალი პასუხი: ${getFormTitle(form, slug, lang)}`,
         ...emailFields,
         'ფორმა': slug,
         'თარიღი და დრო': new Date().toLocaleString('ka-GE')
@@ -196,10 +224,10 @@ export default function CustomFormView() {
                 fontWeight: '400',
                 textTransform: 'uppercase'
               }}>
-                {localize(form.title, lang)}
+                {getFormTitle(form, slug, lang)}
               </h1>
-              {form.description && (
-                <p style={{ color: '#a8a39a', fontSize: '14px', lineHeight: '1.6', marginTop: '10px' }}>{localize(form.description, lang)}</p>
+              {getFormDescription(form, slug, lang) && (
+                <p style={{ color: '#a8a39a', fontSize: '14px', lineHeight: '1.6', marginTop: '10px' }}>{getFormDescription(form, slug, lang)}</p>
               )}
               <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, rgba(212,166,74,0.4), transparent)', width: '60%', margin: '15px auto 10px' }}></div>
               <div style={{ display: 'inline-block', padding: '4px 14px', background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,166,74,0.3)', borderRadius: '20px', color: 'var(--color-gold, #d4a64a)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: '500' }}>
