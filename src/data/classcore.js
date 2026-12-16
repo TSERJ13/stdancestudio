@@ -60,7 +60,7 @@ export function clearCache() {
   localStorage.removeItem(PERSIST_KEY);
 }
 
-async function fetchWithTimeout(url, options = {}, ms = FETCH_TIMEOUT_MS) {
+export async function fetchWithTimeout(url, options = {}, ms = FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -1480,76 +1480,81 @@ export async function sendSms(toPhone, text) {
 
 /* ── Studio Registrations ────────────────────────── */
 export async function submitRegistration(regData) {
+  // 1. Send Welcome SMS to parent (best-effort, never blocks the submission)
   try {
-    // 1. Send Welcome SMS to parent (async)
-    try {
-      const welcomeMessage = `მოგესალმებით, გილოცავთ ST Dance Studio-ში წარმატებულ რეგისტრაციას! თქვენი პირადი კაბინეტი უკვე შექმნილია. პორტალზე შესასვლელად ეწვიეთ: stdance.ge/portal და ავტორიზაციისთვის გამოიყენეთ თქვენი ტელეფონის ნომერი.`;
-      sendSms(regData.parent_phone, welcomeMessage);
-    } catch (smsErr) {
-      console.error('Failed to send welcome SMS:', smsErr);
-    }
+    const welcomeMessage = `მოგესალმებით, გილოცავთ ST Dance Studio-ში წარმატებულ რეგისტრაციას! თქვენი პირადი კაბინეტი უკვე შექმნილია. პორტალზე შესასვლელად ეწვიეთ: stdance.ge/portal და ავტორიზაციისთვის გამოიყენეთ თქვენი ტელეფონის ნომერი.`;
+    sendSms(regData.parent_phone, welcomeMessage);
+  } catch (smsErr) {
+    console.error('Failed to send welcome SMS:', smsErr);
+  }
 
-    // 2. Save registration record in Supabase registrations table
-    try {
-      await fetch(`${SUPABASE_URL}/rest/v1/registrations`, {
-        method: 'POST',
-        headers: {
-          'apikey': ANON_KEY,
-          'Authorization': `Bearer ${ANON_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          student_name: regData.student_name,
-          birth_date: regData.birth_date,
-          shift: `${regData.group_name || regData.group ? `[${regData.group_name || regData.group}] ` : ''}${regData.shift ? `(${regData.shift})` : ''}`,
-          parent_name: regData.parent_name,
-          parent_phone: regData.parent_phone,
-          status: 'pending'
-        })
-      });
-    } catch (dbErr) {
-      console.warn('Supabase registration insert warning:', dbErr);
-    }
+  // 2. Email notification via FormSubmit, fired in the background with keepalive
+  // so it still completes even once we stop waiting on it. Never let this hang
+  // the submission — it previously had no timeout, so a slow/unresponsive
+  // FormSubmit request left the Submit button stuck forever.
+  const emailPromise = fetchWithTimeout('https://formsubmit.co/ajax/stdancegroupdue@gmail.com', {
+    method: 'POST',
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({
+      name: 'ST Dance Studio — ონლაინ რეგისტრაცია',
+      _subject: `📌 ახალი ონლაინ რეგისტრაცია: ${regData.student_name} (${regData.group_name || regData.group || 'ჯგუფი'})`,
+      "მოსწავლის სახელი და გვარი": regData.student_name,
+      "დაბადების თარიღი": regData.birth_date,
+      "არჩეული ჯგუფი": regData.group_name || regData.group || 'მითითებული არ არის',
+      "ჯგუფის განრიგი": regData.group_schedule || 'მითითებული არ არის',
+      "წლოვანების შეზღუდვა": regData.group_age || 'მითითებული არ არის',
+      "სკოლის ცვლა": regData.shift || 'თავისუფალი გრაფიკი',
+      "მშობლის სახელი და გვარი": regData.parent_name,
+      "მშობლის ტელეფონი (WhatsApp)": regData.parent_phone,
+      "რეგისტრაციის თარიღი და დრო": new Date().toLocaleString('ka-GE')
+    })
+  }, 12000).then(res => res.ok).catch(err => {
+    console.error('❌ submitRegistration email error:', err);
+    return false;
+  });
 
-    // 3. Send COMPLETE email notification via FormSubmit to stdancegroupdue@gmail.com
-    const emailRes = await fetch('https://formsubmit.co/ajax/stdancegroupdue@gmail.com', {
+  // 3. Save registration record in Supabase registrations table — this is the
+  // source of truth; the registration counts as received as soon as this succeeds.
+  let dbOk = false;
+  try {
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/registrations`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
+        'apikey': ANON_KEY,
+        'Authorization': `Bearer ${ANON_KEY}`,
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        name: 'ST Dance Studio — ონლაინ რეგისტრაცია',
-        _subject: `📌 ახალი ონლაინ რეგისტრაცია: ${regData.student_name} (${regData.group_name || regData.group || 'ჯგუფი'})`,
-        "მოსწავლის სახელი და გვარი": regData.student_name,
-        "დაბადების თარიღი": regData.birth_date,
-        "არჩეული ჯგუფი": regData.group_name || regData.group || 'მითითებული არ არის',
-        "ჯგუფის განრიგი": regData.group_schedule || 'მითითებული არ არის',
-        "წლოვანების შეზღუდვა": regData.group_age || 'მითითებული არ არის',
-        "სკოლის ცვლა": regData.shift || 'თავისუფალი გრაფიკი',
-        "მშობლის სახელი და გვარი": regData.parent_name,
-        "მშობლის ტელეფონი (WhatsApp)": regData.parent_phone,
-        "რეგისტრაციის თარიღი და დრო": new Date().toLocaleString('ka-GE')
+        student_name: regData.student_name,
+        birth_date: regData.birth_date,
+        shift: `${regData.group_name || regData.group ? `[${regData.group_name || regData.group}] ` : ''}${regData.shift ? `(${regData.shift})` : ''}`,
+        parent_name: regData.parent_name,
+        parent_phone: regData.parent_phone,
+        status: 'pending'
       })
-    });
-
-    // 4. Track registration in daily analytics engine
-    try {
-      const { trackAnalyticsRegistration } = await import('../utils/analytics')
-      trackAnalyticsRegistration(regData)
-    } catch (trackErr) {
-      console.log('Analytics registration tracked')
-    }
-
-    if (!emailRes.ok) {
-      throw new Error('FormSubmit responded with error');
-    }
-
-    return true;
-  } catch (err) {
-    console.error('❌ Direct submitRegistration error:', err);
-    return false;
+    }, 10000);
+    dbOk = res.ok;
+    if (!dbOk) console.warn('Supabase registration insert warning: status', res.status);
+  } catch (dbErr) {
+    console.warn('Supabase registration insert warning:', dbErr);
   }
+
+  // 4. Track registration in daily analytics engine
+  try {
+    const { trackAnalyticsRegistration } = await import('../utils/analytics')
+    trackAnalyticsRegistration(regData)
+  } catch (trackErr) {
+    console.log('Analytics registration tracked')
+  }
+
+  // Database save already counts as received; don't make the user wait on the
+  // email service too. Only fall back to the email result if the DB save failed.
+  if (dbOk) return true;
+  return await emailPromise;
 }
 
 export async function deleteRegistration(id) {
@@ -1681,7 +1686,7 @@ export async function deleteCustomForm(id) {
 
 export async function submitFormAnswer(submission) {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/form_submissions`, {
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/form_submissions`, {
       method: 'POST',
       headers: {
         'apikey': ANON_KEY,
@@ -1689,7 +1694,7 @@ export async function submitFormAnswer(submission) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(submission)
-    });
+    }, 10000);
     if (!res.ok) throw new Error('Failed to submit form answers');
     return true;
   } catch (err) {

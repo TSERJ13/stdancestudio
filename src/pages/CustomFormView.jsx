@@ -1,12 +1,79 @@
 import React, { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
-import { fetchCustomFormBySlug, submitFormAnswer } from '../data/classcore'
+import { fetchCustomFormBySlug, submitFormAnswer, fetchWithTimeout } from '../data/classcore'
 import { useLanguage } from '../context/LanguageContext'
 import './InnerPage.css'
 
+// Form content (title/description/field label/placeholder) can be a plain
+// string (shown as-is in every language) or a { ka, en, ru } object.
+function localize(val, lang) {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    return val[lang] || val.ka || val.en || val.ru || Object.values(val)[0] || ''
+  }
+  return val || ''
+}
+
+// The custom_forms table stores title/description as plain text (not
+// jsonb), so they can't hold a { ka, en, ru } object the way field labels
+// can. Known forms that need a translated title/description are listed
+// here instead, keyed by slug; anything not listed falls back to the
+// database's plain text in every language.
+const FORM_TEXT_OVERRIDES = {
+  feedback: {
+    title: {
+      ka: 'უკუკავშირი — რატომ შეწყვიტა შვილმა ცეკვაზე სიარული?',
+      en: 'Feedback — Why did your child stop attending dance?',
+      ru: 'Обратная связь — Почему ваш ребёнок перестал посещать танцы?'
+    },
+    description: {
+      ka: 'დაგვეხმარეთ გავაუმჯობესოთ სტუდია — რამდენიმე წუთი დაგვითმეთ.',
+      en: 'Help us improve — please take a moment to tell us.',
+      ru: 'Помогите нам стать лучше — уделите минутку, пожалуйста.'
+    }
+  }
+}
+
+function getFormTitle(form, slug, lang) {
+  return localize(FORM_TEXT_OVERRIDES[slug]?.title || form.title, lang)
+}
+
+function getFormDescription(form, slug, lang) {
+  return localize(FORM_TEXT_OVERRIDES[slug]?.description || form.description, lang)
+}
+
+async function sendFormSubmissionEmail(form, slug, answers, lang) {
+  try {
+    const emailFields = {}
+    if (form.type === 'poll') {
+      emailFields['პასუხი'] = answers.selectedOption || ''
+    } else if (Array.isArray(form.fields)) {
+      form.fields.forEach(f => {
+        const key = f.name || f.label
+        emailFields[localize(f.label, lang) || key] = answers[key] ?? ''
+      })
+    }
+    const res = await fetchWithTimeout('https://formsubmit.co/ajax/stdancegroupdue@gmail.com', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        name: 'ST Dance Studio — ფორმის პასუხი',
+        _subject: `📋 ახალი პასუხი: ${getFormTitle(form, slug, lang)}`,
+        ...emailFields,
+        'ფორმა': slug,
+        'თარიღი და დრო': new Date().toLocaleString('ka-GE')
+      })
+    }, 12000)
+    return res.ok
+  } catch (err) {
+    console.error('Form submission email error:', err)
+    return false
+  }
+}
+
 export default function CustomFormView() {
   const { slug } = useParams()
-  const { t } = useLanguage()
+  const { t, lang } = useLanguage()
   const [form, setForm] = useState(null)
   const [answers, setAnswers] = useState({})
   const [loading, setLoading] = useState(true)
@@ -60,7 +127,12 @@ export default function CustomFormView() {
       answers: answers
     }
 
-    const res = await submitFormAnswer(submission)
+    // Email is sent in the background with keepalive so it still completes
+    // even once we stop waiting on it. The database save is the source of
+    // truth — don't make the person wait on the email service too.
+    const emailPromise = sendFormSubmissionEmail(form, slug, answers, lang)
+    const dbOk = await submitFormAnswer(submission)
+    const res = dbOk || (await emailPromise)
     setSubmitting(false)
     if (res) {
       setSuccess(true)
@@ -152,10 +224,10 @@ export default function CustomFormView() {
                 fontWeight: '400',
                 textTransform: 'uppercase'
               }}>
-                {form.title}
+                {getFormTitle(form, slug, lang)}
               </h1>
-              {form.description && (
-                <p style={{ color: '#a8a39a', fontSize: '14px', lineHeight: '1.6', marginTop: '10px' }}>{form.description}</p>
+              {getFormDescription(form, slug, lang) && (
+                <p style={{ color: '#a8a39a', fontSize: '14px', lineHeight: '1.6', marginTop: '10px' }}>{getFormDescription(form, slug, lang)}</p>
               )}
               <div style={{ height: '1px', background: 'linear-gradient(90deg, transparent, rgba(212,166,74,0.4), transparent)', width: '60%', margin: '15px auto 10px' }}></div>
               <div style={{ display: 'inline-block', padding: '4px 14px', background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,166,74,0.3)', borderRadius: '20px', color: 'var(--color-gold, #d4a64a)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1.5px', fontWeight: '500' }}>
@@ -175,7 +247,9 @@ export default function CustomFormView() {
                 /* Render Poll Options */
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                   <label style={{ display: 'block', color: '#a8a39a', fontSize: '13.5px', marginBottom: '6px', fontWeight: '500' }}>{t('customForm.selectOption')}</label>
-                  {Array.isArray(form.fields) && form.fields.map((opt, i) => (
+                  {Array.isArray(form.fields) && form.fields.map((rawOpt, i) => {
+                    const opt = localize(rawOpt, lang)
+                    return (
                     <button
                       key={i}
                       type="button"
@@ -207,7 +281,7 @@ export default function CustomFormView() {
                         transition: 'all 0.2s'
                       }} />
                     </button>
-                  ))}
+                  )})}
                 </div>
               ) : (
                 /* Render Custom Fields Form */
@@ -216,7 +290,7 @@ export default function CustomFormView() {
                   return (
                     <div key={i}>
                       <label style={{ display: 'block', color: '#a8a39a', fontSize: '13.5px', marginBottom: '8px', fontWeight: '500' }}>
-                        {f.label} {f.required ? '*' : ''}
+                        {localize(f.label, lang)} {f.required ? '*' : ''}
                       </label>
                       
                       {f.type === 'select' ? (
@@ -253,7 +327,7 @@ export default function CustomFormView() {
                         <textarea
                           value={answers[key] || ''}
                           onChange={e => setAnswers({ ...answers, [key]: e.target.value })}
-                          placeholder={f.placeholder || ''}
+                          placeholder={localize(f.placeholder, lang)}
                           style={{ 
                             width: '100%', 
                             padding: '13px 16px', 
@@ -282,7 +356,7 @@ export default function CustomFormView() {
                           type={f.type || 'text'}
                           value={answers[key] || ''}
                           onChange={e => setAnswers({ ...answers, [key]: e.target.value })}
-                          placeholder={f.placeholder || ''}
+                          placeholder={localize(f.placeholder, lang)}
                           style={{ 
                             width: '100%', 
                             padding: '13px 16px', 
