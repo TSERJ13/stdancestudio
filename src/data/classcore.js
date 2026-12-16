@@ -60,7 +60,7 @@ export function clearCache() {
   localStorage.removeItem(PERSIST_KEY);
 }
 
-async function fetchWithTimeout(url, options = {}, ms = FETCH_TIMEOUT_MS) {
+export async function fetchWithTimeout(url, options = {}, ms = FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
@@ -1686,7 +1686,7 @@ export async function deleteCustomForm(id) {
 
 export async function submitFormAnswer(submission) {
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/form_submissions`, {
+    const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/form_submissions`, {
       method: 'POST',
       headers: {
         'apikey': ANON_KEY,
@@ -1694,7 +1694,7 @@ export async function submitFormAnswer(submission) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(submission)
-    });
+    }, 10000);
     if (!res.ok) throw new Error('Failed to submit form answers');
     return true;
   } catch (err) {
